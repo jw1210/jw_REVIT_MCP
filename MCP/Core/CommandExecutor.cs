@@ -1071,6 +1071,9 @@ namespace RevitMCP.Core
                     case "create_sheet_with_views":
                         result = CreateSheetWithViews(parameters);
                         break;
+                    case "set_viewport_title_position":
+                        result = SetViewportTitlePosition(parameters);
+                        break;
 
                     default:
                         throw new NotImplementedException($"未實作的命令: {request.CommandName}");

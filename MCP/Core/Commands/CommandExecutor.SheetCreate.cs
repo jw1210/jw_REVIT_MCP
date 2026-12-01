@@ -321,6 +321,41 @@ namespace RevitMCP.Core
             };
         }
 
+        /// <summary>
+        /// 讀或設定視埠標題（視圖標題）在圖紙上的位置。不給 titleMm 只回報視埠框與標題的範圍；
+        /// 給 titleMm（標題範圍左下角的圖紙座標 mm）就移過去。LabelOffset 是相對值，這裡用標題目前的範圍換算位移，
+        /// 不必知道 Revit 用哪個點當基準。
+        /// </summary>
+        private object SetViewportTitlePosition(JObject parameters)
+        {
+            Document doc = _uiApp.ActiveUIDocument.Document;
+            IdType vpId = parameters["viewportId"]?.Value<IdType>() ?? 0;
+            Viewport vp = doc.GetElement(vpId.ToElementId()) as Viewport ?? throw new Exception($"找不到視埠 ID: {vpId}");
+
+            object Ol(Outline o) => new { min = JwMm(o.MinimumPoint), max = JwMm(o.MaximumPoint) };
+            object Snapshot() => new
+            {
+                box = Ol(vp.GetBoxOutline()),
+                title = Ol(vp.GetLabelOutline()),
+                labelLineLengthMm = Math.Round(vp.LabelLineLength * JwFt, 2),
+            };
+
+            var before = Snapshot();
+            if (!(parameters["titleMm"] is JObject t))
+                return new { viewportId = JwId(vp.Id), viewName = doc.GetElement(vp.ViewId)?.Name, before };
+
+            Outline lab = vp.GetLabelOutline();
+            XYZ target = new XYZ(t["x"].Value<double>() / JwFt, t["y"].Value<double>() / JwFt, 0);
+            XYZ delta = new XYZ(target.X - lab.MinimumPoint.X, target.Y - lab.MinimumPoint.Y, 0);
+            using (Transaction tx = TransactionHelper.Begin(doc, "移動視埠標題"))
+            {
+                tx.Start();
+                vp.LabelOffset = vp.LabelOffset + delta;
+                TransactionHelper.CommitOrThrow(tx);
+            }
+            return new { viewportId = JwId(vp.Id), viewName = doc.GetElement(vp.ViewId)?.Name, before, after = Snapshot() };
+        }
+
         #endregion
     }
 }

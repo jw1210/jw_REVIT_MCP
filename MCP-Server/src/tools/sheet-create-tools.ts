@@ -51,4 +51,23 @@ export const sheetCreateTools: Tool[] = [
             required: ["number", "name", "views"],
         },
     },
+    {
+        name: "set_viewport_title_position",
+        description:
+            "讀或設定圖紙上某個視埠標題（視圖標題，含編號圈與名稱）的位置。不給 titleMm：只回報視埠框（box）與標題（title）在圖紙上的範圍（mm），不修改模型。" +
+            "給 titleMm：把標題範圍的左下角移到這個圖紙座標（mm）。視埠本身不動。用途：標題疊到別的視圖、跑到圖紙外，或要對齊其他圖紙的標題位置。移完用 export_view_image 看圖紙確認。",
+        inputSchema: {
+            type: "object",
+            properties: {
+                viewportId: { type: "number", description: "視埠 Element ID（get_sheet_viewport_details 的 ViewportId）" },
+                titleMm: {
+                    type: "object",
+                    properties: { x: { type: "number" }, y: { type: "number" } },
+                    required: ["x", "y"],
+                    description: "標題範圍左下角要放的圖紙座標（mm）；省略＝只讀",
+                },
+            },
+            required: ["viewportId"],
+        },
+    },
 ];
