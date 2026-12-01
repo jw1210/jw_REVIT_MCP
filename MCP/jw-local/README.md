@@ -28,8 +28,18 @@
 | 2026-11-19 | `MCP/Core/Commands/CommandExecutor.StairAnnotations.cs`（新）、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/stair-annotation-tools.ts`（新）、`MCP-Server/src/tools/index.ts` | 樓梯剖面的尺寸標註與踏板編號照另一張圖重做（B3F → B2F）：`get_view_dimension_references`、`get_linked_stairs`、`get_element_faces_in_view`（只讀）、`create_dimensions_from_references`、`create_stair_tread_numbers`。座標用視圖座標 u/v（mm）。尺寸標註黏在連結模型的樓梯面上，不能直接複製（會量回原本那座樓梯），所以是讀原標註的參考 → 找新樓梯對應的面 → 用新參考建。實測：參考 Level 的尺寸標註在剖面上建得出來但不顯示，`create_dimensions_from_references` 建完會檢查並回報 `visibleInView` |
 | 2026-11-20 | `MCP/Core/Commands/CommandExecutor.SheetCreate.cs`（新）、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/sheet-create-tools.ts`（新）、`MCP-Server/src/tools/index.ts` | `create_sheet_with_views`：新建圖紙並放視圖。先問使用者有沒有範本圖紙：有 → 沿用範本圖框類型與位置、圖紙參數、視埠類型／位置／標題位置（視圖名稱去掉結尾數字與括號後自動對應）；沒有 → 最常用圖框＋格狀自動排列。可 dryRun |
 | 2026-11-20 | `MCP/Core/Commands/CommandExecutor.SheetCreate.cs`、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/sheet-create-tools.ts` | `set_viewport_title_position`：讀取或移動圖紙上視埠標題（含編號圈與名稱）的位置（單位 mm），視埠本身不動，方便解決標題重疊、超出圖紙或對齊他張圖紙標題的需求 |
+| 2026-12-01 | （本機設定，不在 repo）`~/.claude.json`、`~/.gemini/config/mcp_config.json`；本機專案路徑 `Desktop\jw_REVIT_MCP` → `Desktop\jw_agent\jw_REVIT_MCP` | **專案搬移至 `jw_agent` 並接通 Gemini（Antigravity）**：將專案統一收整至 `C:\Users\krad1210\Desktop\jw_agent\jw_REVIT_MCP`；同步更新 Claude Code（`~/.claude.json`）並新增 Google Antigravity（`~/.gemini/config/mcp_config.json`）中的 `revit-mcp` 設定（使用 `C:\Users\krad1210\tools\node-v24.22.2-win-x64\node.exe` 執行 `MCP-Server\build\index.js`） |
 
 看全部差異：在 repo 根目錄跑 `git status` 與 `git diff`。
+
+## 本機環境對照
+
+| 東西 | 位置 |
+| :-- | :-- |
+| 專案目錄 | `C:\Users\krad1210\Desktop\jw_agent\jw_REVIT_MCP\` |
+| Node.js 執行檔 | `C:\Users\krad1210\tools\node-v24.22.2-win-x64\node.exe` |
+| Claude Code 登記 | `~/.claude.json`（user scope），名稱 `revit-mcp`，執行 `C:\Users\krad1210\Desktop\jw_agent\jw_REVIT_MCP\MCP-Server\build\index.js` |
+| Antigravity (Gemini) 登記 | `~/.gemini/config/mcp_config.json`，名稱 `revit-mcp`，指向同一組新路徑 |
 
 ## 改允許清單
 
