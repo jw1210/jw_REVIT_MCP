@@ -29,8 +29,21 @@
 | 2026-11-20 | `MCP/Core/Commands/CommandExecutor.SheetCreate.cs`（新）、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/sheet-create-tools.ts`（新）、`MCP-Server/src/tools/index.ts` | `create_sheet_with_views`：新建圖紙並放視圖。先問使用者有沒有範本圖紙：有 → 沿用範本圖框類型與位置、圖紙參數、視埠類型／位置／標題位置（視圖名稱去掉結尾數字與括號後自動對應）；沒有 → 最常用圖框＋格狀自動排列。可 dryRun |
 | 2026-11-20 | `MCP/Core/Commands/CommandExecutor.SheetCreate.cs`、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/sheet-create-tools.ts` | `set_viewport_title_position`：讀取或移動圖紙上視埠標題（含編號圈與名稱）的位置（單位 mm），視埠本身不動，方便解決標題重疊、超出圖紙或對齊他張圖紙標題的需求 |
 | 2026-12-01 | （本機設定，不在 repo）`~/.claude.json`、`~/.gemini/config/mcp_config.json`；本機專案路徑 `Desktop\jw_REVIT_MCP` → `Desktop\jw_agent\jw_REVIT_MCP` | **專案搬移至 `jw_agent` 並接通 Gemini（Antigravity）**：將專案統一收整至 `C:\Users\krad1210\Desktop\jw_agent\jw_REVIT_MCP`；同步更新 Claude Code（`~/.claude.json`）並新增 Google Antigravity（`~/.gemini/config/mcp_config.json`）中的 `revit-mcp` 設定（使用 `C:\Users\krad1210\tools\node-v24.22.2-win-x64\node.exe` 執行 `MCP-Server\build\index.js`） |
+| 2026-12-12 | `MCP/Core/Commands/CommandExecutor.ViewDuplicate.cs`、`MCP-Server/src/tools/view-duplicate-tools.ts` | `duplicate_views_with_detailing` 加 `duplicateOption`：`WithDetailing`（預設，跟原本一樣）或 `Duplicate`（只複製視圖、不帶標註）。為什麼：做 B1F 樓梯剖面時要從 B2F 剖面複製，連詳圖複製會把量在 B2F 樓梯上的尺寸標註與踏板編號一起帶過來（每張約 10 個），只能再刪 |
+| 2026-12-12 | `MCP/Core/Commands/CommandExecutor.ViewCropBox.cs`、`MCP-Server/src/tools/view-cropbox-tools.ts` | `shift_view_cropbox` 加 `extendTop_mm`／`extendBottom_mm`／`extendLeft_mm`／`extendRight_mm`（平移後各邊單獨外擴）與 `cropVisible`（不給＝沿用舊行為打開裁剪框顯示）；回傳加舊框座標。為什麼：B1F 樓梯剖面框要從 B2F 往上移 3400、頂端再加高 800（B1F→1F 比 B2F→B1F 高），原本只能平移，而且會把關著的裁剪框顯示強制打開 |
+| 2026-12-12 | `MCP/Core/Commands/CommandExecutor.SectionByLine.cs`（新）、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/view-creation-tools.ts` | 新工具 `create_section_by_line`：依平面線段（世界座標 mm）建剖面，指定看左側或右側、上下 Z 範圍、視景深度；可照 `likeViewId` 沿用剖面類型、視圖樣板、比例並複製指定參數；有 `dryRun`，實建後回傳讀回的方向與裁剪框。為什麼：汽機車道與機坑剖面不貼牆，原有剖面工具只能貼著牆建、方向與長度都受限 |
+| 2026-12-12 | `MCP/Core/Commands/CommandExecutor.SectionByLine.cs` | 修 `create_section_by_line` 方向：第一版把剖面框 BasisZ 當成「朝向觀看者」，實測 `ViewSection.CreateSection` 的 BasisZ 是「看的方向」、框 Z 小的一側才是剖切面，結果看的方向相反、剖切面落在遠端。改成 BasisZ＝看的方向、框 Z 從 0 到 depth；`readBack.viewDirection` 改回報「看的方向」（`View.ViewDirection` 的反向）。為什麼：B1F 汽機車道剖面實建時讀回方向與裁剪框對不上。**部署狀態**：17:00 已編譯（sha256 45f58643…），Revit 2024 目前裝的仍是第一版（5f850c5b…），下次關 Revit 時換 |
 
 看全部差異：在 repo 根目錄跑 `git status` 與 `git diff`。
+
+## 工作紀錄
+
+用這些工具在 Revit 專案裡做的事，記在 `工作紀錄/`（一件事一份，檔名開頭是日期）。
+
+| 日期 | 紀錄 |
+| :-- | :-- |
+| 2026-12-12 | [B1F 樓梯剖面（A／D／E 梯）尺寸標註與踏步編號](工作紀錄/2026-12-12_B1F樓梯剖面.md) |
+| 2026-12-12 | [B1F 汽車道／機車道／機坑剖面、3D 與圖紙 RP-01～05](工作紀錄/2026-12-12_B1F車道機坑剖面.md) |
 
 ## 本機環境對照
 
