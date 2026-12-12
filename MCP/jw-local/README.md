@@ -33,8 +33,9 @@
 | 2026-12-12 | `MCP/Core/Commands/CommandExecutor.ViewCropBox.cs`、`MCP-Server/src/tools/view-cropbox-tools.ts` | `shift_view_cropbox` 加 `extendTop_mm`／`extendBottom_mm`／`extendLeft_mm`／`extendRight_mm`（平移後各邊單獨外擴）與 `cropVisible`（不給＝沿用舊行為打開裁剪框顯示）；回傳加舊框座標。為什麼：B1F 樓梯剖面框要從 B2F 往上移 3400、頂端再加高 800（B1F→1F 比 B2F→B1F 高），原本只能平移，而且會把關著的裁剪框顯示強制打開 |
 | 2026-12-12 | `MCP/Core/Commands/CommandExecutor.SectionByLine.cs`（新）、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/view-creation-tools.ts` | 新工具 `create_section_by_line`：依平面線段（世界座標 mm）建剖面，指定看左側或右側、上下 Z 範圍、視景深度；可照 `likeViewId` 沿用剖面類型、視圖樣板、比例並複製指定參數；有 `dryRun`，實建後回傳讀回的方向與裁剪框。為什麼：汽機車道與機坑剖面不貼牆，原有剖面工具只能貼著牆建、方向與長度都受限 |
 | 2026-12-12 | `MCP/Core/Commands/CommandExecutor.SectionByLine.cs` | 修 `create_section_by_line` 方向：第一版把剖面框 BasisZ 當成「朝向觀看者」，實測 `ViewSection.CreateSection` 的 BasisZ 是「看的方向」、框 Z 小的一側才是剖切面，結果看的方向相反、剖切面落在遠端。改成 BasisZ＝看的方向、框 Z 從 0 到 depth；`readBack.viewDirection` 改回報「看的方向」（`View.ViewDirection` 的反向）。為什麼：B1F 汽機車道剖面實建時讀回方向與裁剪框對不上。**部署狀態**：17:00 已編譯（sha256 45f58643…），Revit 2024 目前裝的仍是第一版（5f850c5b…），下次關 Revit 時換 |
+| 2026-12-12 | 合併作者 `b0aac67`（merge commit `80ba40b`）：`CommandExecutor.StairAnnotations.cs`、`CommandExecutor.SheetCreate.cs`、`stair-annotation-tools.ts`、`sheet-create-tools.ts`、`CommandExecutor.cs`、`tools/index.ts`、`CommandExecutor.SectionByLine.cs` | 作者 12-08 已把 2026-11-19、11-20 那 7 個工具收進他的版本（`425f54e`「收編自 @jw1210 fork」，之後又實機修過），所以上面那三列的四個檔改用**作者版**，不再是 JW 的檔；`CommandExecutor.cs` 拿掉 JW 重複的 7 個 `case`；`tools/index.ts` 用作者的清單，`full` 再加 `pluginButtonTools`、`instanceTools`；`SectionByLine.cs` 原本借用那兩檔的 `JwFt`／`JwId`／`JwSetParam`（作者改了名），搬進自己檔裡 |
 
-看全部差異：在 repo 根目錄跑 `git status` 與 `git diff`。
+看 JW 跟作者差在哪：在 repo 根目錄跑 `git -c core.quotepath=false diff --stat origin/main main`。
 
 ## 工作紀錄
 
@@ -64,8 +65,15 @@
 
 ## 從作者那邊抓新版
 
-修改已 commit，不用再 stash：`git pull origin main`（拉作者新版、合進 JW 的修改），合完 `git push jw main`。新檔案不會衝突；作者的檔案（`Application.cs`、`MCPCommands.cs`、`CommandExecutor.cs`、`RevitMCP.csproj`、`socket.ts`、`src/index.ts`、`tools/index.ts`）可能衝突，照上表手動合併回去。`socket.ts` 是作者的連線核心，他改重連邏輯時特別要小心合併。不要推標籤（`v*` 標籤會觸發作者的發布流程）。
+兩台電腦都先 `git fetch jw` ＋ `git merge --ff-only jw/main` 拿到 fork 的最新版；本機 `main` 追蹤的可能是作者的 `origin/main`，不要直接打 `git pull`。
+合作者新版要 JW 同意，2026-12-12 第一次合（`80ba40b`）的做法：
+
+1. 先試合、不動檔：`git merge-tree --write-tree --name-only HEAD origin/main`，列出衝突檔
+2. 作者收編過的 JW 工具會變成同名檔衝突（add/add）；作者那份是收編後再修過的，用作者版（`git checkout --theirs`）
+3. `git merge --no-ff --no-commit origin/main`，解衝突。作者的檔（`Application.cs`、`MCPCommands.cs`、`CommandExecutor.cs`、`RevitMCP.csproj`、`socket.ts`、`src/index.ts`、`tools/index.ts`）照上表手動合回去。`socket.ts` 是作者的連線核心，他改重連邏輯時特別要小心
+4. 文字合得過不代表編得過：查 `CommandExecutor.cs` 有沒有重複 `case`、JW 的檔有沒有借用被換掉的 `Jw*` 函式、`npm run build` 後工具有沒有重複登記
+5. 編 server 與 R24／R25、部署，commit 後 `git push jw main`。不要推標籤（`v*` 標籤會觸發作者的發布流程）
 
 ## 作者 QA 會報的
 
-作者的 `scripts/verify-qaqc.ps1` 會因為多了 4 個工具而報錯（工具數 239 跟文件寫的不符、`tools-index.html` 少卡片；`list_revit_instances`／`switch_revit_instance` 在 C# 分派表沒有 `case`，因為它們由 MCP Server 自己處理）。這是本機修改，不改作者的文件與檢查，所以不用理會這幾項。
+作者的 `scripts/verify-qaqc.ps1` 會因為多了 5 個工具而報錯（2026-12-12 合併後是 277 個，跟作者文件寫的 272 不符：`list_plugin_buttons`、`press_plugin_button`、`list_revit_instances`、`switch_revit_instance`、`create_section_by_line`；`tools-index.html` 少卡片；`list_revit_instances`／`switch_revit_instance` 在 C# 分派表沒有 `case`，因為它們由 MCP Server 自己處理）。這是本機修改，不改作者的文件與檢查，所以不用理會這幾項。
