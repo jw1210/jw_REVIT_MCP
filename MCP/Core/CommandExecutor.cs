@@ -788,6 +788,9 @@ namespace RevitMCP.Core
                     case "shift_view_cropbox":
                         result = ShiftViewCropBox(parameters);
                         break;
+                    case "create_section_by_line":
+                        result = CreateSectionByLine(parameters);
+                        break;
                     case "move_text_notes_in_views":
                         result = MoveTextNotesInViews(parameters);
                         break;

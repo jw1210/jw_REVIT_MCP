@@ -345,6 +345,13 @@ namespace RevitMCP.Core
             IdType viewIdParam = parameters["viewId"]?.Value<IdType>() ?? 0;
             double dxMm = parameters["dx_mm"]?.Value<double>() ?? 0;
             double dyMm = parameters["dy_mm"]?.Value<double>() ?? 0;
+            // Optional per-edge growth applied after the shift (positive = outward).
+            double extendTopMm = parameters["extendTop_mm"]?.Value<double>() ?? 0;
+            double extendBottomMm = parameters["extendBottom_mm"]?.Value<double>() ?? 0;
+            double extendLeftMm = parameters["extendLeft_mm"]?.Value<double>() ?? 0;
+            double extendRightMm = parameters["extendRight_mm"]?.Value<double>() ?? 0;
+            // Legacy behavior forced the crop region visible; keep that unless cropVisible is given.
+            bool cropVisible = parameters["cropVisible"]?.Value<bool>() ?? true;
 
             View view = viewIdParam == 0
                 ? doc.ActiveView
@@ -356,8 +363,16 @@ namespace RevitMCP.Core
             double dyFeet = dyMm / 304.8;
 
             BoundingBoxXYZ oldCropBox = view.CropBox;
-            XYZ newMin = new XYZ(oldCropBox.Min.X + dxFeet, oldCropBox.Min.Y + dyFeet, oldCropBox.Min.Z);
-            XYZ newMax = new XYZ(oldCropBox.Max.X + dxFeet, oldCropBox.Max.Y + dyFeet, oldCropBox.Max.Z);
+            XYZ newMin = new XYZ(
+                oldCropBox.Min.X + dxFeet - extendLeftMm / 304.8,
+                oldCropBox.Min.Y + dyFeet - extendBottomMm / 304.8,
+                oldCropBox.Min.Z);
+            XYZ newMax = new XYZ(
+                oldCropBox.Max.X + dxFeet + extendRightMm / 304.8,
+                oldCropBox.Max.Y + dyFeet + extendTopMm / 304.8,
+                oldCropBox.Max.Z);
+            if (newMin.X >= newMax.X || newMin.Y >= newMax.Y)
+                throw new Exception("平移／外擴後 CropBox 寬或高小於等於 0，未修改。");
 
             BoundingBoxXYZ newCropBox = new BoundingBoxXYZ
             {
@@ -370,7 +385,7 @@ namespace RevitMCP.Core
             {
                 trans.Start();
                 view.CropBoxActive = true;
-                view.CropBoxVisible = true;
+                view.CropBoxVisible = cropVisible;
                 view.CropBox = newCropBox;
                 trans.Commit();
             }
@@ -381,6 +396,13 @@ namespace RevitMCP.Core
                 ViewName = view.Name,
                 Dx_mm = dxMm,
                 Dy_mm = dyMm,
+                Extend_mm = new { top = extendTopMm, bottom = extendBottomMm, left = extendLeftMm, right = extendRightMm },
+                CropVisible = cropVisible,
+                OldCropBox_mm = new
+                {
+                    Min = new { x = oldCropBox.Min.X * 304.8, y = oldCropBox.Min.Y * 304.8 },
+                    Max = new { x = oldCropBox.Max.X * 304.8, y = oldCropBox.Max.Y * 304.8 }
+                },
                 NewCropBox_mm = new
                 {
                     Min = new { x = newMin.X * 304.8, y = newMin.Y * 304.8 },

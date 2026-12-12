@@ -7,7 +7,7 @@ import { Tool } from "@modelcontextprotocol/sdk/types.js";
 export const viewDuplicateTools: Tool[] = [
     {
         name: "duplicate_views_with_detailing",
-        description: "Duplicate one or more views with detailing (ViewDuplicateOption.WithDetailing keeps view-specific detailing/annotation), optionally renaming them and copying the crop region from the source view. Typical use: create the '高於6m牆標示' tall-partition markup views from a base plan.",
+        description: "Duplicate one or more views with detailing (ViewDuplicateOption.WithDetailing keeps view-specific detailing/annotation), optionally renaming them and copying the crop region from the source view. Set duplicateOption to 'Duplicate' to copy the view without its annotation (dimensions copied with detailing stay bound to the source view's elements, so use 'Duplicate' when the copy will show other elements, e.g. the same stair section one floor up). Typical use: create the '高於6m牆標示' tall-partition markup views from a base plan.",
         inputSchema: {
             type: "object",
             properties: {
@@ -30,6 +30,12 @@ export const viewDuplicateTools: Tool[] = [
                     type: "boolean",
                     description: "Copy the crop box / crop region from the source view onto the duplicate.",
                     default: true,
+                },
+                duplicateOption: {
+                    type: "string",
+                    enum: ["WithDetailing", "Duplicate"],
+                    description: "WithDetailing (default) keeps view-specific annotation; Duplicate copies the view only.",
+                    default: "WithDetailing",
                 },
                 setActiveLast: {
                     type: "boolean",

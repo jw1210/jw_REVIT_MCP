@@ -29,6 +29,18 @@ namespace RevitMCP.Core
             bool copyCropFromSource = parameters["copyCropFromSource"]?.Value<bool>() ?? true;
             bool setActiveLast = parameters["setActiveLast"]?.Value<bool>() ?? false;
 
+            // duplicateOption: "WithDetailing" (default, keeps view-specific annotation) or
+            // "Duplicate" (view only, no annotation). Dimensions copied WithDetailing stay bound to
+            // the source view's elements, so use "Duplicate" when the copy will show other elements.
+            string duplicateOptionText = parameters["duplicateOption"]?.Value<string>() ?? "WithDetailing";
+            ViewDuplicateOption duplicateOption;
+            if (string.Equals(duplicateOptionText, "WithDetailing", StringComparison.OrdinalIgnoreCase))
+                duplicateOption = ViewDuplicateOption.WithDetailing;
+            else if (string.Equals(duplicateOptionText, "Duplicate", StringComparison.OrdinalIgnoreCase))
+                duplicateOption = ViewDuplicateOption.Duplicate;
+            else
+                throw new Exception($"duplicateOption must be \"WithDetailing\" or \"Duplicate\", got \"{duplicateOptionText}\".");
+
             var existingNames = new HashSet<string>(
                 new FilteredElementCollector(doc)
                     .OfClass(typeof(View))
@@ -39,7 +51,7 @@ namespace RevitMCP.Core
             var results = new List<object>();
             View lastView = null;
 
-            using (Transaction trans = new Transaction(doc, "Duplicate views with detailing"))
+            using (Transaction trans = new Transaction(doc, duplicateOption == ViewDuplicateOption.WithDetailing ? "Duplicate views with detailing" : "Duplicate views"))
             {
                 trans.Start();
 
@@ -53,9 +65,9 @@ namespace RevitMCP.Core
                         continue;
                     }
 
-                    if (!sourceView.CanViewBeDuplicated(ViewDuplicateOption.WithDetailing))
+                    if (!sourceView.CanViewBeDuplicated(duplicateOption))
                     {
-                        results.Add(new { SourceViewId = sourceViewId, SourceViewName = sourceView.Name, Success = false, Message = "View cannot be duplicated with detailing." });
+                        results.Add(new { SourceViewId = sourceViewId, SourceViewName = sourceView.Name, Success = false, Message = $"View cannot be duplicated with option {duplicateOption}." });
                         continue;
                     }
 
@@ -64,7 +76,7 @@ namespace RevitMCP.Core
                         : $"{sourceView.Name}-{suffix}";
                     string finalName = MakeUniqueViewName(requestedName, existingNames);
 
-                    ElementId newViewId = sourceView.Duplicate(ViewDuplicateOption.WithDetailing);
+                    ElementId newViewId = sourceView.Duplicate(duplicateOption);
                     View newView = doc.GetElement(newViewId) as View;
                     if (newView != null)
                     {
@@ -87,7 +99,7 @@ namespace RevitMCP.Core
                         NewViewId = newView?.Id.GetIdValue(),
                         NewViewName = newView?.Name,
                         Success = newView != null,
-                        DuplicateOption = "WithDetailing"
+                        DuplicateOption = duplicateOption.ToString()
                     });
                 }
 

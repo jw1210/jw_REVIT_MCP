@@ -78,13 +78,18 @@ export const viewCropBoxTools: Tool[] = [
     },
     {
         name: "shift_view_cropbox",
-        description: "在 CropBox 自身座標系中平移視圖的 CropBox。dx 正值往右、dy 正值往上（單位公釐）。viewId 不指定時使用 active view。",
+        description: "在 CropBox 自身座標系中平移視圖的 CropBox。dx 正值往右、dy 正值往上（單位公釐）。平移後可再用 extendTop/Bottom/Left/Right_mm 各邊單獨外擴（正值往外、負值往內），例如剖面框往上移一層後頂端加高。cropVisible 不給時沿用舊行為（打開裁剪框顯示），給 false 可保持不顯示。viewId 不指定時使用 active view。",
         inputSchema: {
             type: "object",
             properties: {
                 viewId: { type: "number", description: "目標視圖 ID（選填）；不填則使用當前 active view" },
                 dx_mm: { type: "number", description: "X 方向位移（公釐，正值往右）", default: 0 },
                 dy_mm: { type: "number", description: "Y 方向位移（公釐，正值往上）", default: 0 },
+                extendTop_mm: { type: "number", description: "平移後頂邊外擴（公釐，正值往上加高、負值往內縮）", default: 0 },
+                extendBottom_mm: { type: "number", description: "平移後底邊外擴（公釐，正值往下加深、負值往內縮）", default: 0 },
+                extendLeft_mm: { type: "number", description: "平移後左邊外擴（公釐，正值往左、負值往內縮）", default: 0 },
+                extendRight_mm: { type: "number", description: "平移後右邊外擴（公釐，正值往右、負值往內縮）", default: 0 },
+                cropVisible: { type: "boolean", description: "裁剪框是否顯示（選填）；不給時沿用舊行為設成 true" },
             },
         },
     },
