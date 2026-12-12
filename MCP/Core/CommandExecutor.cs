@@ -25,6 +25,12 @@ namespace RevitMCP.Core
     {
         private readonly UIApplication _uiApp;
 
+        // === 自動出圖排版快取變數 (Static Cache) ===
+        private static BoundingBoxXYZ _cachedLayoutBoundary = null;
+        private static ElementId _cachedTitleBlockId = null;
+        private static ElementId _cachedSourceSheetId = null;
+        private static string _cachedLayoutDocKey = null; // 設定邊界時的文件識別（PathName，空則 Title）
+
         public CommandExecutor(UIApplication uiApp)
         {
             _uiApp = uiApp ?? throw new ArgumentNullException(nameof(uiApp));
@@ -321,6 +327,10 @@ namespace RevitMCP.Core
                         result = CreateFloorAreaFormula(parameters);
                         break;
 
+                    case "create_wall_outline_area":
+                        result = CreateWallOutlineArea(parameters);
+                        break;
+
                     case "get_room_surface_areas":
                         result = GetRoomSurfaceAreas(parameters);
                         break;
@@ -518,6 +528,10 @@ namespace RevitMCP.Core
                         result = JoinWallTops(parameters);
                         break;
 
+                    case "adjust_wall_tops_to_structure":
+                        result = AdjustWallTopsToStructure(parameters);
+                        break;
+
                     case "create_wall_sweeps":
                         result = CreateWallSweeps(parameters);
                         break;
@@ -570,6 +584,15 @@ namespace RevitMCP.Core
 
                     case "get_selected_elements":
                         result = GetSelectedElements();
+                        break;
+
+                    // 互動點選（CommandExecutor.Pick.cs）：停在 UI 執行緒等使用者點
+                    case "pick_points":
+                        result = PickPoints(parameters);
+                        break;
+
+                    case "pick_elements":
+                        result = PickElements(parameters);
                         break;
 
                     case "get_connector_info":
@@ -757,6 +780,9 @@ namespace RevitMCP.Core
                         result = ListFamilySymbols(parameters);
                         break;
 
+                    case "renumber_opening_type_marks":
+                        result = RenumberOpeningTypeMarks(parameters);
+                        break;
                     case "create_opening_types":
                         result = CreateOpeningTypes(parameters);
                         break;
@@ -793,6 +819,10 @@ namespace RevitMCP.Core
                         break;
                     case "move_text_notes_in_views":
                         result = MoveTextNotesInViews(parameters);
+                        break;
+
+                    case "batch_replace_text":
+                        result = BatchReplaceText(parameters);
                         break;
                     case "hide_elements":
                         result = HideElements(parameters);
@@ -895,6 +925,16 @@ namespace RevitMCP.Core
                         result = DwgBeamExecutor.CreateBeamsFromDwg(_uiApp.ActiveUIDocument.Document, parameters);
                         break;
 
+                    // === DWG 翻模稽核（唯讀，比對核心在 dwg_audit_worker.py）===
+                    case "audit_dwg_import":
+                        result = DwgAuditExecutor.AuditDwgImport(_uiApp.ActiveUIDocument.Document, parameters);
+                        break;
+
+                    // === DWG 結構尺寸表 → CSV（唯讀，解析在 size_table_worker.py）===
+                    case "export_dwg_size_table":
+                        result = DwgSizeTableExecutor.ExportDwgSizeTable(_uiApp.ActiveUIDocument.Document, parameters);
+                        break;
+
                     case "get_linked_models":
                         result = GetLinkedModels();
                         break;
@@ -928,6 +968,14 @@ namespace RevitMCP.Core
                         result = AdjustSectionDatums(parameters);
                         break;
 
+                    // === 視圖樣板篩選器覆寫同步模組 ===
+                    case "get_template_filter_overrides":
+                        result = GetTemplateFilterOverrides(parameters);
+                        break;
+                    case "copy_template_filter_overrides":
+                        result = CopyTemplateFilterOverrides(parameters);
+                        break;
+
                     // === 樓板坡度分析（Issue #45, 原作者 yunchen-kt）===
                     case "analyze_floor_slopes":
                         result = FloorSlopeAnalyzer.Run(_uiApp.ActiveUIDocument.Document, parameters);
@@ -945,6 +993,12 @@ namespace RevitMCP.Core
                         break;
 
                     // === 結構構架自動端點對齊/切齊 ===
+                    case "create_beams_between_columns":
+                        result = CreateBeamsBetweenColumns(parameters);
+                        break;
+                    case "create_floors_from_beams":
+                        result = CreateFloorsFromBeams(parameters);
+                        break;
                     case "align_structural_framing":
                         result = AlignStructuralFraming(parameters);
                         break;
@@ -1013,9 +1067,41 @@ namespace RevitMCP.Core
                         result = DiagnoseCurtainWallElevationDirections(parameters);
                         break;
 
+                    // === 自動出圖排版模組 ===
+                    case "set_layout_boundary":
+                        result = SetLayoutBoundary(parameters);
+                        break;
+                    case "auto_layout_sheets":
+                        result = AutoLayoutSheets(parameters);
+                        break;
+
                     // === MEP 風管系統 (Stage 1) ===
                     case "create_duct_system":
                         result = CreateDuctSystem(parameters);
+                        break;
+
+                    // === 避難路徑法規檢核（未經實機驗證）===
+                    case "audit_room_egress":
+                        result = EgressAuditService.ExecuteEgressAudit(_uiApp.ActiveUIDocument.Document, parameters);
+                        break;
+                    case "generate_egress_sheet_note":
+                        result = EgressSheetNoteService.GenerateEgressSheetNote(_uiApp.ActiveUIDocument.Document, parameters);
+                        break;
+
+                    case "rfa_get_document_info":
+                        result = RfaGetDocumentInfo(parameters);
+                        break;
+                    case "rfa_create_reference_plane":
+                        result = RfaCreateReferencePlane(parameters);
+                        break;
+                    case "rfa_create_extrusion":
+                        result = RfaCreateExtrusion(parameters);
+                        break;
+                    case "rfa_add_parameter":
+                        result = RfaAddParameter(parameters);
+                        break;
+                    case "rfa_set_family_type":
+                        result = RfaSetFamilyType(parameters);
                         break;
 
                     case "get_model_snapshot":
@@ -1042,19 +1128,23 @@ namespace RevitMCP.Core
                     case "clear_review_markers":
                         result = ClearReviewMarkers(parameters);
                         break;
+                    case "rfa_create_dimension":
+                        result = RfaCreateDimension(parameters);
+                        break;
+                    case "rfa_align_to_reference_plane":
+                        result = RfaAlignToReferencePlane(parameters);
+                        break;
+                    case "rfa_create_sweep":
+                        result = RfaCreateSweep(parameters);
+                        break;
+                    case "rfa_create_blend":
+                        result = RfaCreateBlend(parameters);
+                        break;
+                    case "rfa_create_reference_line":
+                        result = RfaCreateReferenceLine(parameters);
+                        break;
 
-                    // JW 本機修改（2026-10-26）：代按 JW 自己的外掛按鈕，見 Commands/CommandExecutor.PluginButtons.cs
-                    case "list_plugin_buttons":
-                        result = ListPluginButtons(parameters);
-                        break;
-                    case "press_plugin_button":
-                        result = PressPluginButton(parameters);
-                        break;
-                    // JW 本機修改（2026-10-26）：多個 Revit 同時開時回報自己是誰，見 Commands/CommandExecutor.Instance.cs
-                    case "get_instance_info":
-                        result = GetInstanceInfo(parameters);
-                        break;
-                    // JW 本機修改（2026-11-19）：剖面尺寸標註／踏板編號照另一張圖重做，見 Commands/CommandExecutor.StairAnnotations.cs
+                    // 剖面尺寸標註／踏板編號照另一張圖重做，見 Commands/CommandExecutor.StairAnnotations.cs
                     case "get_view_dimension_references":
                         result = GetViewDimensionReferences(parameters);
                         break;
@@ -1070,13 +1160,26 @@ namespace RevitMCP.Core
                     case "create_stair_tread_numbers":
                         result = CreateStairTreadNumbers(parameters);
                         break;
-                    // JW 本機修改（2026-11-20）：新建圖紙並放視圖（可照範本圖紙），見 Commands/CommandExecutor.SheetCreate.cs
+                    // 新建圖紙並放視圖（可照範本圖紙），見 Commands/CommandExecutor.SheetCreate.cs
                     case "create_sheet_with_views":
                         result = CreateSheetWithViews(parameters);
                         break;
                     case "set_viewport_title_position":
                         result = SetViewportTitlePosition(parameters);
                         break;
+
+                    // JW 本機修改（2026-10-26）：代按 JW 自己的外掛按鈕，見 Commands/CommandExecutor.PluginButtons.cs
+                    case "list_plugin_buttons":
+                        result = ListPluginButtons(parameters);
+                        break;
+                    case "press_plugin_button":
+                        result = PressPluginButton(parameters);
+                        break;
+                    // JW 本機修改（2026-10-26）：多個 Revit 同時開時回報自己是誰，見 Commands/CommandExecutor.Instance.cs
+                    case "get_instance_info":
+                        result = GetInstanceInfo(parameters);
+                        break;
+                    // 樓梯剖面標註、建圖紙放視圖這 7 個工具 2026-12-08 已收進作者版本（見上方），合併時拿掉 JW 這份重複的 case
 
                     default:
                         throw new NotImplementedException($"未實作的命令: {request.CommandName}");

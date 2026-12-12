@@ -21,6 +21,24 @@ namespace RevitMCP.Core
         // lookSide = left：沿 start→end 走時看左手邊，視圖裡 start 在左、end 在右；
         // lookSide = right：看右手邊，視圖裡 end 在左、start 在右。
 
+        // 這三個原本借用 StairAnnotations.cs／SheetCreate.cs 的 JW 版本；那兩檔 2026-12-08 改用作者收編版（名稱已改），
+        // 所以合併作者新版時（2026-12-12）搬到這裡，不去動作者的檔。
+        private const double JwFt = 304.8;
+
+        private static long JwId(ElementId id) => id == null ? -1 : (long)id.GetIdValue();
+
+        private static bool JwSetParam(Parameter tp, JToken value)
+        {
+            switch (tp.StorageType)
+            {
+                case StorageType.String: return tp.Set(value.Type == JTokenType.Null ? "" : value.ToString());
+                case StorageType.Integer: return tp.Set(value.Value<int>());
+                case StorageType.Double:
+                    return value.Type == JTokenType.String ? tp.SetValueString(value.Value<string>()) : tp.Set(value.Value<double>());
+                default: return false;
+            }
+        }
+
         private static XYZ JwXY(JToken t, string what)
         {
             if (!(t is JObject o) || o["x"] == null || o["y"] == null) throw new Exception($"{what} 必須是 {{x, y}}（mm）");
