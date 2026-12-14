@@ -57,6 +57,14 @@ Get-ChildItem log\*.md |
 
 Treat `log/YYYY-MM.md` as append-only. Do not rewrite historical entries unless the user explicitly asks.
 
+## Session Scope (JW Local, 2026-12-14)
+
+A Claude Code session opened in `jw_REVIT_MCP`, or one that JW has designated as a revit-mcp-only session, works only on Revit MCP: this repository (`jw_REVIT_MCP`) and the Revit projects it drives.
+
+- `git fetch` / merge / pull / push touch this repository only.
+- Do not edit, pull, or push sibling folders under `jw_agent` (`jw_CAD_MCP`, `jw_PPT_MCP`, `rebar-bom-analyzer`, and so on) unless another session has left a hand-off that names the task.
+- The same rule is in the shared `jw_agent/AGENTS.md` §7 ("只管 Revit MCP") and in `MCP/jw-local/README.md`.
+
 ## MCP Connection Status
 
 This repository can configure MCP clients, but a coding agent is not automatically connected to Revit just because `.mcp.json` exists.

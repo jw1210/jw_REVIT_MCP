@@ -3,6 +3,13 @@
 這個資料夾不是作者（shuotao）的，是 JW 在本機加的。作者的 repo 裡沒有，`git pull` 不會動到它。
 計畫書：`JW agent/600_Plan/0001_計畫書/工具與程式/2026-10-26_用MCP操作自己的Revit外掛.md`
 
+## 工作範圍（給 AI 對話）
+
+- Claude Code 在 `jw_REVIT_MCP` 開的對話，或 JW 在對話裡指定只用 revit-mcp 的對話，只用、只改 Revit MCP（這個 repo，含用它操作的 Revit 專案）。
+- 拉下來（`git fetch`／合併）、推上去也只做 `jw_REVIT_MCP` 這個 repo。
+- `jw_agent` 底下其他資料夾（`jw_CAD_MCP`、`jw_PPT_MCP`、`rebar-bom-analyzer` 等）不改、不拉、不推，除非其他對話（session）留了交辦事項指名要做。
+- 同一條也寫在共同規範 `jw_agent/AGENTS.md` 第 7 節「只管 Revit MCP」，以及這個 repo 的 `CLAUDE.md`〈Session Scope〉（JW 2026-12-14 定）。
+
 ## 本機改過的地方
 
 2026-11-02 起這些修改已 commit，推到 JW 的 fork `jw1210/jw_REVIT_MCP`（分支 main）。遠端：`origin`＝作者 `shuotao/REVIT_MCP_study`、`jw`＝JW 的 fork。
