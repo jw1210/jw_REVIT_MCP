@@ -821,6 +821,13 @@ namespace RevitMCP.Core
                     case "create_section_by_line":
                         result = CreateSectionByLine(parameters);
                         break;
+                    // JW 本機修改 2026-12-16：PDF 平面轉 Revit（Commands/CommandExecutor.PlanData.cs）
+                    case "preview_plan_data":
+                        result = PreviewPlanData(parameters);
+                        break;
+                    case "create_floor_from_plan_data":
+                        result = CreateFloorFromPlanData(parameters);
+                        break;
                     case "move_text_notes_in_views":
                         result = MoveTextNotesInViews(parameters);
                         break;

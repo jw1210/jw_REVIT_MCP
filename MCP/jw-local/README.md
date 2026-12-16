@@ -42,6 +42,7 @@
 | 2026-12-12 | `MCP/Core/Commands/CommandExecutor.SectionByLine.cs` | 修 `create_section_by_line` 方向：第一版把剖面框 BasisZ 當成「朝向觀看者」，實測 `ViewSection.CreateSection` 的 BasisZ 是「看的方向」、框 Z 小的一側才是剖切面，結果看的方向相反、剖切面落在遠端。改成 BasisZ＝看的方向、框 Z 從 0 到 depth；`readBack.viewDirection` 改回報「看的方向」（`View.ViewDirection` 的反向）。為什麼：B1F 汽機車道剖面實建時讀回方向與裁剪框對不上。**部署狀態**：17:00 已編譯（sha256 45f58643…），Revit 2024 目前裝的仍是第一版（5f850c5b…），下次關 Revit 時換 |
 | 2026-12-12 | 合併作者 `b0aac67`（merge commit `80ba40b`）：`CommandExecutor.StairAnnotations.cs`、`CommandExecutor.SheetCreate.cs`、`stair-annotation-tools.ts`、`sheet-create-tools.ts`、`CommandExecutor.cs`、`tools/index.ts`、`CommandExecutor.SectionByLine.cs` | 作者 12-08 已把 2026-11-19、11-20 那 7 個工具收進他的版本（`425f54e`「收編自 @jw1210 fork」，之後又實機修過），所以上面那三列的四個檔改用**作者版**，不再是 JW 的檔；`CommandExecutor.cs` 拿掉 JW 重複的 7 個 `case`；`tools/index.ts` 用作者的清單，`full` 再加 `pluginButtonTools`、`instanceTools`；`SectionByLine.cs` 原本借用那兩檔的 `JwFt`／`JwId`／`JwSetParam`（作者改了名），搬進自己檔裡 |
 | 2026-12-14 | 合併作者到 `a367cae`（4 個版本） | 沒有衝突，也沒有要手動合回去的地方。作者新增 `join_element_geometry`（實體重疊的兩類元件批次接合，例如柱切牆，預設 dryRun），並修 AI 助手面板 Markdown 反斜線跳脫。合併後工具 278 個（作者 273＋JW 5），沒有重複；兩版外掛只有 `RevitMCP.dll` 不同 |
+| 2026-12-16 | `MCP/Core/PlanData/`（新）、`MCP/Core/Commands/CommandExecutor.PlanData.cs`（新）、`MCP/Core/CommandExecutor.cs`、`MCP-Server/src/tools/plan-data-tools.ts`（新）、`MCP-Server/src/tools/index.ts`、`MCP-Server/src/tools/revit-tools.ts`、`MCP-Server/package.json`、`MCP-Server/scripts/test-plan-data-contract.mjs`（新）、`scripts/plan_data/`（新）、`domain/pdf-plan-to-model.md`（新）、`tests/RevitMCP.Tests.PlanData/`（新） | PDF 平面轉 Revit：新工具 `preview_plan_data`（只讀）與 `create_floor_from_plan_data`（`dryRun` 預設 true），讀 AI 從 PDF 寫的 `plan_data.json` 一次建一整層（軸網、柱、牆、門窗、樓板、房間＋標籤），整層一個復原步驟、單件失敗只略過該件；類型只照 `type_map` 或完全同名，對不到整批不建。`scripts/plan_data/plan_data_overlay.py` 把 JSON 疊回 PDF 出 PNG、量比例、抓沒畫線的牆。分派表加兩個 `case`；`create_floor_from_plan_data` 列入長時間指令（300 秒）；`full`、`architect` 兩個 profile 都有。方法見 `domain/pdf-plan-to-model.md`。為什麼：評估一份 PDF 轉 BIM 分享包（pyRevit 按鈕）後，改良成 MCP 工具（逐件交易、窗台高、T 形接頭、嚴格對類型、疊圖檢查）。測試：`tests/RevitMCP.Tests.PlanData`（59 項）、`npm run test:plan-data-contract`、`plan_data_overlay.py --selftest`。**實機狀態**：R24／R25 編譯通過，尚未部署、尚未在 Revit 實測 |
 
 看 JW 跟作者差在哪：在 repo 根目錄跑 `git -c core.quotepath=false diff --stat origin/main main`。
 
@@ -84,4 +85,11 @@
 
 ## 作者 QA 會報的
 
-作者的 `scripts/verify-qaqc.ps1` 會因為多了 5 個工具而報錯（2026-12-14 合併後是 278 個，跟作者文件寫的 273 不符：`list_plugin_buttons`、`press_plugin_button`、`list_revit_instances`、`switch_revit_instance`、`create_section_by_line`；`tools-index.html` 少卡片；`list_revit_instances`／`switch_revit_instance` 在 C# 分派表沒有 `case`，因為它們由 MCP Server 自己處理）。這是本機修改，不改作者的文件與檢查，所以不用理會這幾項。
+作者的 `scripts/verify-qaqc.ps1` 會因為本機多出的工具與文件而報錯。這是本機修改，不改作者的文件與檢查（計數表、`tools-index.html`、`CLAUDE.md` 的 domain 表、`log/`），所以不用理會這幾項：
+
+- 工具數：2026-12-16 起是 280 個（作者 273＋JW 7），跟作者文件寫的 273 不符。JW 的 7 個：`list_plugin_buttons`、`press_plugin_button`、`list_revit_instances`、`switch_revit_instance`、`create_section_by_line`、`preview_plan_data`、`create_floor_from_plan_data`
+- `tools-index.html` 少上面 7 張卡片
+- `list_revit_instances`／`switch_revit_instance` 在 C# 分派表沒有 `case`，因為它們由 MCP Server 自己處理
+- domain 數：多了 `domain/pdf-plan-to-model.md`，實際 124 個，作者計數表寫 123；這份也不在 `CLAUDE.md` 的 domain 觸發表裡（觸發詞寫在工具描述與它自己的 frontmatter），`domain-index.html` 也沒有它的卡片
+
+2026-12-16 實測，`4e87ad8` 就已經會報、不是 PDF 平面這次造成的：網頁上 domain 數寫 102、skill 數寫 62；21 份作者的 domain 不在 `CLAUDE.md` 表裡；`MCP/jw-local/README.md` 與 `tests/RevitMCP.Tests.Markdown/Program.cs` 的使用者帳號路徑；`duplicate_views_with_detailing`、`shift_view_cropbox` 的卡片描述跟 JW 改過的描述不同。
